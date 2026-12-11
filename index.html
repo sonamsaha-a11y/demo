@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Task Update Tracker</title>
+<meta name="claude:search" content="A shared daily task update tracker and performance dashboard. Log tasks by project, status, hours, trainings, team discussions, MoMs and blockers, then filter, view charts, and copy a weekly report for your manager. Includes a demo sandbox mode for experimenting.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6fa;--card:#fff;--ink:#1b2437;--mut:#68728a;--line:#e1e5ee;--pri:#2e75b6;--navy:#1f3864;--soft:#e8f1fb;
+--ok:#1e8449;--okb:#d9f2e3;--wip:#8a6d00;--wipb:#fff1c2;--blk:#b03a2e;--blkb:#fde0dc;--rev:#1f3864;--revb:#dbe7f7;--cf:#5d6475;--cfb:#e9ebf0}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141d;--card:#192030;--ink:#e8ecf5;--mut:#9aa5bd;--line:#2a3347;--pri:#5aa0e0;--navy:#8db8ea;--soft:#1f2b42;
+--ok:#6fd49a;--okb:#16382a;--wip:#f0cf6a;--wipb:#3b3314;--blk:#f19a90;--blkb:#40201c;--rev:#a9c8f0;--revb:#1f2f4a;--cf:#b5bccb;--cfb:#2a3040}}
+:root[data-theme="dark"]{--bg:#10141d;--card:#192030;--ink:#e8ecf5;--mut:#9aa5bd;--line:#2a3347;--pri:#5aa0e0;--navy:#8db8ea;--soft:#1f2b42;
+--ok:#6fd49a;--okb:#16382a;--wip:#f0cf6a;--wipb:#3b3314;--blk:#f19a90;--blkb:#40201c;--rev:#a9c8f0;--revb:#1f2f4a;--cf:#b5bccb;--cfb:#2a3040}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1150px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{margin:0;font-size:22px;color:var(--navy)}h2{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.sub{color:var(--mut);font-size:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--pri)}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.btn.on{background:var(--wipb);border-color:var(--wip);color:var(--wip);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--okb);color:var(--ok);font-weight:600}
+.pill.demo{background:var(--wipb);color:var(--wip)}
+.banner{background:var(--wipb);color:var(--wip);padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi b{display:block;font-size:26px;color:var(--navy);line-height:1.1}.kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form .full{grid-column:1/-1}
+label{font-size:11px;color:var(--mut);display:block;margin-bottom:2px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px}
+textarea{min-height:52px;resize:vertical}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.filters input{max-width:180px}.filters select{width:auto}
+.chip{padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:12px;color:var(--ink)}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.row .n{width:118px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{flex:1;background:var(--soft);border-radius:5px;height:14px;overflow:hidden}.fill{height:100%;background:var(--pri);border-radius:5px}
+.row .v{width:70px;flex:none;text-align:right;color:var(--mut);font-size:12px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:6px}.cols div{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+.cols i{display:block;background:var(--pri);border-radius:4px 4px 0 0;margin-bottom:3px;min-height:2px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}@media(max-width:820px){.charts{grid-template-columns:1fr}}
+.entry{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.entry.stk{border-left:4px solid var(--blk)}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut)}
+.tag{background:var(--soft);color:var(--navy);padding:2px 8px;border-radius:6px;font-weight:600}
+.st{border:0;border-radius:99px;padding:3px 10px;font:600 11px inherit;cursor:pointer}
+.st.Completed{background:var(--okb);color:var(--ok)}.st.In-Progress{background:var(--wipb);color:var(--wip)}.st.Blocked{background:var(--blkb);color:var(--blk)}
+.st.Under-Review{background:var(--revb);color:var(--rev)}.st.Carried-Forward{background:var(--cfb);color:var(--cf)}
+.title{font-weight:600;margin:5px 0 2px;font-size:15px}
+details summary{cursor:pointer;color:var(--pri);font-size:12px}details p{margin:5px 0;white-space:pre-wrap}details b{color:var(--navy);font-size:12px}
+.meta{font-size:12px;color:var(--mut)}.del{margin-left:auto;font-size:12px}
+#rep{display:none;margin-bottom:12px}#rep textarea{min-height:170px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.empty{text-align:center;color:var(--mut);padding:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><h1>Daily Task Update Tracker</h1><div class="sub"><span id="mode" class="pill">Connecting…</span></div></div>
+ <div class="bar">
+  <button class="btn" id="demoBtn">🧪 Try demo data</button>
+  <button class="btn" id="repBtn">📋 Weekly report</button>
+  <button class="btn" id="csvBtn">⬇ CSV</button>
+  <button class="btn" id="themeBtn">🌓</button>
+ </div>
+</header>
+<div id="banner" class="banner" style="display:none">Demo sandbox: this sample data lives only in your browser. Add, edit and delete freely — nothing is saved or shared. Click “Exit demo” to return to real data.</div>
+<div id="rep" class="card"><h2>Report / export</h2><textarea id="repTxt" readonly></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="copyBtn">Copy</button><button class="btn" id="repClose">Close</button><span class="sub" id="copyMsg"></span></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="charts">
+ <div class="card"><h2>Work by project</h2><div id="byProj"></div></div>
+ <div class="card"><h2>Tasks per week</h2><div class="cols" id="weeks"></div><h2 style="margin-top:14px">Trainings &amp; discussions</h2><div id="trn"></div></div>
+</div>
+<div class="grid">
+ <div class="card"><h2>➕ Log an update</h2><div class="form" id="form"></div><button class="btn pri" id="addBtn" style="width:100%;margin-top:10px">Add to tracker</button><div class="sub" id="formMsg" style="margin-top:6px"></div></div>
+ <div>
+  <div class="filters" id="filters"></div>
+  <div id="list"></div>
+ </div>
+</div>
+</div>
+<script>
+const P=["ProductPlan","3Edge","2 Meter Capital","Corner Booth"],S=["Completed","In Progress","Blocked","Under Review","Carried Forward"],T=["None","Nayem","Zahid","Both (Nayem & Zahid)"];
+const FIELDS=[["date","Date","date"],["proj","Project","sel",P],["task","Task done (one line)","text","full"],["desc","Task description – what I did","area","full"],["stat","Status","sel",S],["hrs","Hours spent","num"],["tr","Training conducted with","sel",T],["ses","Training sessions","num"],["dis","Team discussions / meetings","num","full"],["mom","MoM / training / discussion updates","area","full"],["out","Outcome / impact","area","full"],["stuck","Areas of improvement / stucks","area","full"],["next","Next steps / tomorrow","area","full"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0"),ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const wkStart=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const today=ymd(new Date());
+let live=[],local=[],demo=false,demoData=null,col=null,dbl=null,dl=null,f={proj:"All",stat:"All",range:"all",q:""},delArm=null;
+const data=()=>demo?demoData:(col?live:local);
+
+function mkDemo(){
+ const T0=[["ProductPlan","Drafted onboarding checklist","Documented 12-step client onboarding flow and shared the draft.","Completed",3.5,"Nayem",1,2,"Walked through workflow tool; checklist v1 due Wed.","Checklist ready for review.","","Incorporate feedback"],
+ ["3Edge","Reconciled weekly vendor data","Cleaned and matched vendor records against the master list.","Completed",4,"None",0,1,"Aligned with Zahid on naming rules.","Removed 40 duplicate records.","","Automate the matching"],
+ ["2 Meter Capital","Built portfolio summary template","Created a one-page summary for monthly reporting.","In Progress",3,"Zahid",1,3,"Zahid trained me on report standards.","Template 70% done.","Need sample data from finance","Finish and review"],
+ ["Corner Booth","Prepared menu pricing comparison","Compared pricing across 3 competitors.","Under Review",2.5,"None",0,1,"Shared findings in team huddle.","Insights ready for manager review.","","Refine recommendations"],
+ ["ProductPlan","Updated roadmap deck","Added Q1 milestones and owners.","Blocked",2,"Nayem",1,2,"Roadmap review with Nayem.","","Waiting on stakeholder sign-off; want to sharpen prioritisation skills","Follow up tomorrow"]];
+ const out=[];const base=new Date();let k=0;
+ for(let i=20;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);if(d.getDay()===0||d.getDay()===6)continue;
+  for(let j=0;j<1+(k%2);j++){const t=T0[(k+j*2)%5];
+   out.push({id:"d"+k+"_"+j,date:ymd(d),proj:t[0],task:t[1],desc:t[2],stat:i<2?t[3]:(t[3]==="Blocked"&&i>3?"Completed":t[3]==="In Progress"&&i>3?"Completed":t[3]),hrs:t[4],tr:t[5],ses:t[6],dis:t[7],mom:t[8],out:t[9],stuck:i>3&&t[3]==="Blocked"?"":t[10],next:t[11]});}
+  k++}
+ return out}
+
+function buildForm(){
+ $("form").innerHTML=FIELDS.map(([k,l,t,x])=>{let c="";
+  if(t==="sel")c=`<select id="f_${k}">${x.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`;
+  else if(t==="area")c=`<textarea id="f_${k}"></textarea>`;
+  else c=`<input id="f_${k}" type="${t==="num"?"number":t}" ${t==="num"?'min="0" step="0.5"':""}>`;
+  return `<div class="${x==="full"?"full":""}"><label for="f_${k}">${l}</label>${c}</div>`}).join("");
+ clearForm()}
+function clearForm(){FIELDS.forEach(([k,,t])=>{const e=$("f_"+k);if(t==="date")e.value=today;else if(t==="num")e.value=k==="hrs"?"":0;else if(t!=="sel")e.value=""});$("f_stat").value="Completed"}
+
+function filtered(){
+ const ws=wkStart(today),m=today.slice(0,7),w7=new Date();w7.setDate(w7.getDate()-6);const s7=ymd(w7);
+ return data().filter(t=>(f.proj==="All"||t.proj===f.proj)&&(f.stat==="All"||t.stat===f.stat)
+  &&(f.range==="all"||(f.range==="week"&&t.date>=ws)||(f.range==="7"&&t.date>=s7)||(f.range==="month"&&t.date.slice(0,7)===m))
+  &&(!f.q||(t.task+" "+t.desc+" "+t.mom+" "+t.out+" "+t.stuck+" "+t.next).toLowerCase().includes(f.q.toLowerCase())))
+  .sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)))}
+
+function render(){
+ const rows=filtered(),n=x=>Number(x)||0;
+ $("banner").style.display=demo?"block":"none";$("demoBtn").textContent=demo?"✖ Exit demo":"🧪 Try demo data";$("demoBtn").classList.toggle("on",demo);
+ const m=$("mode");m.className="pill"+(demo?" demo":"");m.textContent=demo?"Demo sandbox":(col?"Live · shared":(dbl?"Connecting…":"Saved on this device"));
+ const days=new Set(rows.map(t=>t.date)).size,done=rows.filter(t=>t.stat==="Completed").length;
+ const K=[["Days logged",days],["Tasks",rows.length],["Hours",rows.reduce((a,t)=>a+n(t.hrs),0).toFixed(1)],["Completed",rows.length?Math.round(done/rows.length*100)+"%":"0%"],["Trainings",rows.reduce((a,t)=>a+n(t.ses),0)],["Discussions",rows.reduce((a,t)=>a+n(t.dis),0)],["Blocked now",rows.filter(t=>t.stat==="Blocked").length]];
+ $("kpis").innerHTML=K.map(([l,v])=>`<div class="card kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+ const mx=Math.max(1,...P.map(p=>rows.filter(t=>t.proj===p).length));
+ $("byProj").innerHTML=P.map(p=>{const r=rows.filter(t=>t.proj===p);return `<div class="row"><span class="n">${esc(p)}</span><span class="track"><i class="fill" style="display:block;width:${r.length/mx*100}%"></i></span><span class="v">${r.length} · ${r.reduce((a,t)=>a+n(t.hrs),0).toFixed(1)}h</span></div>`}).join("");
+ const wk={};rows.forEach(t=>{const w=wkStart(t.date);wk[w]=(wk[w]||0)+1});const ks=Object.keys(wk).sort().slice(-6),wm=Math.max(1,...ks.map(k=>wk[k]));
+ $("weeks").innerHTML=ks.length?ks.map(k=>`<div><i style="height:${wk[k]/wm*70}px"></i>${wk[k]}<br>${esc(parse(k).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}</div>`).join(""):'<span class="sub">No data yet</span>';
+ const tr=["Nayem","Zahid"].map(nm=>[nm,rows.filter(t=>(t.tr||"").includes(nm)).reduce((a,t)=>a+n(t.ses),0)]);
+ $("trn").innerHTML=tr.map(([nm,v])=>`<div class="row"><span class="n">Trainings · ${nm}</span><span class="track"><i class="fill" style="display:block;width:${v/Math.max(1,...tr.map(x=>x[1]))*100}%"></i></span><span class="v">${v}</span></div>`).join("");
+ $("filters").innerHTML=["All",...P].map(p=>`<button class="chip ${f.proj===p?"on":""}" data-p="${esc(p)}">${esc(p)}</button>`).join("")
+  +`<select id="fs">${["All",...S].map(s=>`<option ${f.stat===s?"selected":""}>${esc(s)}</option>`).join("")}</select>`
+  +`<select id="fr">${[["all","All time"],["week","This week"],["7","Last 7 days"],["month","This month"]].map(([v,l])=>`<option value="${v}" ${f.range===v?"selected":""}>${l}</option>`).join("")}</select>`
+  +`<input id="fq" placeholder="Search…" value="${esc(f.q)}">`;
+ $("list").innerHTML=rows.length?rows.map(t=>{
+  const dt=parse(t.date).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  const det=[["What I did",t.desc],["MoM / discussion",t.mom],["Outcome",t.out],["Stuck / improve",t.stuck],["Next steps",t.next]].filter(x=>x[1]).map(([l,v])=>`<p><b>${l}:</b> ${esc(v)}</p>`).join("");
+  return `<div class="entry ${t.stuck?"stk":""}"><div class="top"><span>${esc(dt)}</span><span class="tag">${esc(t.proj)}</span>
+  <button class="st ${esc(String(t.stat).replace(/ /g,"-"))}" data-a="cyc" data-id="${esc(t.id)}" title="Click to change status">${esc(t.stat)}</button>
+  <span>${n(t.hrs)}h</span>${t.tr&&t.tr!=="None"?`<span>🎓 ${esc(t.tr)} ×${n(t.ses)}</span>`:""}${n(t.dis)?`<span>💬 ${n(t.dis)}</span>`:""}
+  <button class="btn del" data-a="del" data-id="${esc(t.id)}">${delArm===t.id?"Sure? Click again":"Delete"}</button></div>
+  <div class="title">${esc(t.task)}</div>${det?`<details><summary>Details</summary>${det}</details>`:""}</div>`}).join(""):'<div class="card empty">No entries match. Add your first update, or tap “Try demo data” to experiment.</div>'}
+
+async function save(t){if(demo){demoData.push(t);return}
+ if(col){await col.doc(t.id).set(t)}else{local.push(t);persist()}}
+function persist(){try{localStorage.setItem("tt_local",JSON.stringify(local))}catch(e){}}
+async function patch(id,p){if(demo){Object.assign(demoData.find(x=>x.id===id),p);return}
+ if(col){await col.doc(id).update(p)}else{Object.assign(local.find(x=>x.id===id),p);persist()}}
+async function remove(id){if(demo){demoData=demoData.filter(x=>x.id!==id);return}
+ if(col){await col.doc(id).delete()}else{local=local.filter(x=>x.id!==id);persist()}}
+
+$("addBtn").onclick=async()=>{
+ const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)};FIELDS.forEach(([k,,ty])=>{const v=$("f_"+k).value;t[k]=ty==="num"?(parseFloat(v)||0):v.trim()});
+ if(!t.date||!t.task){$("formMsg").textContent="Please add a date and a one-line task.";return}
+ try{await save(t);clearForm();$("formMsg").textContent=demo?"Added to demo sandbox ✓":"Saved ✓";render()}catch(e){$("formMsg").textContent="Couldn’t save: "+(e&&e.message||"you may have view-only access.")}};
+$("list").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const id=b.dataset.id,t=data().find(x=>x.id===id);if(!t)return;
+ try{if(b.dataset.a==="cyc"){await patch(id,{stat:S[(S.indexOf(t.stat)+1)%S.length]})}
+ else if(delArm===id){delArm=null;await remove(id)}else{delArm=id;setTimeout(()=>{if(delArm===id){delArm=null;render()}},3000)}}catch(x){$("formMsg").textContent="Couldn’t update: view-only access?"}
+ render()};
+$("filters").onclick=e=>{const c=e.target.closest(".chip");if(c){f.proj=c.dataset.p;render()}};
+$("filters").onchange=e=>{if(e.target.id==="fs")f.stat=e.target.value;if(e.target.id==="fr")f.range=e.target.value;render()};
+$("filters").oninput=e=>{if(e.target.id==="fq"){f.q=e.target.value;const p=e.target.selectionStart;render();const q=$("fq");q.focus();q.setSelectionRange(p,p)}};
+$("demoBtn").onclick=()=>{demo=!demo;if(demo)demoData=mkDemo();render()};
+$("themeBtn").onclick=()=>{const r=document.documentElement,d=matchMedia("(prefers-color-scheme: dark)").matches,cur=r.dataset.theme||(d?"dark":"light");r.dataset.theme=cur==="dark"?"light":"dark"};
+
+function showRep(txt){$("repTxt").value=txt;$("rep").style.display="block";$("copyMsg").textContent="";$("rep").scrollIntoView({behavior:"smooth"})}
+$("repClose").onclick=()=>$("rep").style.display="none";
+$("copyBtn").onclick=async()=>{const el=$("repTxt");el.select();try{await navigator.clipboard.writeText(el.value);$("copyMsg").textContent="Copied ✓"}catch(e){try{document.execCommand("copy");$("copyMsg").textContent="Copied ✓"}catch(x){$("copyMsg").textContent="Select the text and copy it manually."}}};
+$("repBtn").onclick=()=>{
+ const d=new Date();d.setDate(d.getDate()-6);const s=ymd(d),r=data().filter(t=>t.date>=s).sort((a,b)=>a.date.localeCompare(b.date)),n=x=>Number(x)||0;
+ const L=[`WEEKLY UPDATE (${s} to ${today})`,`Tasks: ${r.length} | Completed: ${r.filter(t=>t.stat==="Completed").length} | Hours: ${r.reduce((a,t)=>a+n(t.hrs),0).toFixed(1)} | Trainings: ${r.reduce((a,t)=>a+n(t.ses),0)} | Discussions: ${r.reduce((a,t)=>a+n(t.dis),0)}`,""];
+ P.forEach(p=>{const x=r.filter(t=>t.proj===p);if(x.length){L.push(p.toUpperCase());x.forEach(t=>L.push(`- ${t.date}: ${t.task} [${t.stat}]${t.out?" → "+t.out:""}`));L.push("")}});
+ const st=r.filter(t=>t.stuck);if(st.length){L.push("BLOCKERS / AREAS TO IMPROVE");st.forEach(t=>L.push(`- ${t.proj}: ${t.stuck}`));L.push("")}
+ const nx=r.filter(t=>t.next).slice(-4);if(nx.length){L.push("NEXT STEPS");nx.forEach(t=>L.push("- "+t.next))}
+ showRep(r.length?L.join("\n"):"No entries in the last 7 days yet.")};
+$("csvBtn").onclick=async()=>{
+ const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"',keys=FIELDS.map(x=>x[0]);
+ const csv=[FIELDS.map(x=>q(x[1])).join(","),...filtered().slice().reverse().map(t=>keys.map(k=>q(t[k])).join(","))].join("\n");
+ try{if(!dl)throw 0;await dl.save({filename:"task-updates.csv",data:csv})}catch(e){showRep(csv)}};
+
+buildForm();render();
+try{local=JSON.parse(localStorage.getItem("tt_local")||"[]")}catch(e){}
+(async()=>{try{
+ dl=await claude.use("downloads");dbl=await claude.use("db");
+ if(dbl){const c=dbl.collection("tasks");let ok=false;
+  const to=setTimeout(()=>{if(!ok){dbl=null;render()}},10000);
+  c.onSnapshot(s=>{ok=true;clearTimeout(to);col=c;live=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{dbl=null;col=null;render()})}
+ }catch(e){}render()})();
+</script>
+</body>
+</html>
